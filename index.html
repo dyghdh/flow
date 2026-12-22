@@ -1,108 +1,59 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Touch Ripple Effect</title>
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Flow — Interactive Ripple Shader</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script id="vertexShader" type="x-shader/x-vertex">
-        varying vec2 vUv;
-        void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-    </script>
-    <script id="fragmentShader" type="x-shader/x-fragment">
-        uniform float time;
-        uniform vec2 resolution;
-        uniform vec2 mouse;
+  <canvas id="rippleCanvas" aria-label="인터랙티브 물결 셰이더 캔버스"></canvas>
 
-        varying vec2 vUv;
+  <div class="hint" id="hint">클릭·드래그로 물결을 만들어보세요</div>
 
-        void main() {
-            vec2 st = gl_FragCoord.xy / resolution.xy;
-            vec3 color = vec3(0.0);
+  <aside class="panel" id="panel" aria-label="물결 컨트롤">
+    <button type="button" class="panel-toggle" id="panelToggle" aria-expanded="false">
+      Controls
+    </button>
+    <div class="panel-body" id="panelBody" hidden>
+      <div class="control-group">
+        <span class="label">Palette</span>
+        <div class="palette-row" id="paletteRow">
+          <button type="button" class="palette-btn active" data-palette="ocean">Ocean</button>
+          <button type="button" class="palette-btn" data-palette="aurora">Aurora</button>
+          <button type="button" class="palette-btn" data-palette="sunset">Sunset</button>
+          <button type="button" class="palette-btn" data-palette="mono">Mono</button>
+        </div>
+      </div>
 
-            vec2 toCenter = mouse - st;
-            float dist = length(toCenter) * 2.0;
+      <label class="control-group">
+        <span class="label">Speed <strong id="speedVal">1.0</strong></span>
+        <input type="range" id="speedRange" min="0.3" max="2.5" step="0.1" value="1.0">
+      </label>
 
-            float ripple = 0.1 / (dist + 0.1) * sin(10.0 * dist - time * 5.0);
-            color += vec3(ripple);
+      <label class="control-group">
+        <span class="label">Frequency <strong id="freqVal">26</strong></span>
+        <input type="range" id="freqRange" min="10" max="50" step="1" value="26">
+      </label>
 
-            gl_FragColor = vec4(color, 1.0);
-        }
-    </script>
-    <script>
-        let container;
-        let camera, scene, renderer;
-        let uniforms;
+      <label class="toggle-row">
+        <input type="checkbox" id="trailToggle" checked>
+        <span>드래그 궤적 (Trail)</span>
+      </label>
 
-        init();
-        animate();
+      <label class="toggle-row">
+        <input type="checkbox" id="autoToggle" checked>
+        <span>자동 물결 (Auto)</span>
+      </label>
 
-        function init() {
-            container = document.createElement('div');
-            document.body.appendChild(container);
+      <div class="actions">
+        <button type="button" id="pauseBtn">Pause</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+      <p class="renderer-badge" id="rendererBadge">Renderer: initializing…</p>
+    </div>
+  </aside>
 
-            camera = new THREE.Camera();
-            camera.position.z = 1;
-
-            scene = new THREE.Scene();
-
-            const geometry = new THREE.PlaneBufferGeometry(2, 2);
-
-            uniforms = {
-                time: { value: 1.0 },
-                resolution: { value: new THREE.Vector2() },
-                mouse: { value: new THREE.Vector2(-10, -10) }  // Initialize off screen
-            };
-
-            const material = new THREE.ShaderMaterial({
-                uniforms: uniforms,
-                vertexShader: document.getElementById('vertexShader').textContent,
-                fragmentShader: document.getElementById('fragmentShader').textContent
-            });
-
-            const mesh = new THREE.Mesh(geometry, material);
-            scene.add(mesh);
-
-            renderer = new THREE.WebGLRenderer();
-            container.appendChild(renderer.domElement);
-
-            onWindowResize();
-            window.addEventListener('resize', onWindowResize, false);
-            document.addEventListener('click', onMouseClick, false);
-        }
-
-        function onWindowResize(event) {
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            uniforms.resolution.value.x = window.innerWidth;
-            uniforms.resolution.value.y = window.innerHeight;
-        }
-
-        function onMouseClick(event) {
-            const rect = renderer.domElement.getBoundingClientRect();
-            uniforms.mouse.value.x = (event.clientX - rect.left) / rect.width;
-            uniforms.mouse.value.y = 1 - (event.clientY - rect.top) / rect.height;
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
-            render();
-        }
-
-        function render() {
-            uniforms.time.value += 0.05;
-            renderer.render(scene, camera);
-        }
-    </script>
+  <script src="script.js"></script>
 </body>
 </html>
